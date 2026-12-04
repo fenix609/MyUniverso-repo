@@ -39,7 +39,7 @@ class Server(ThreadingMixIn, BaseHTTPServer.HTTPServer):
 
     def run(self):
         t = Thread(target=self.serve, name='HTTP Server')
-        t.daemon = self.daemon_threads
+        t.daemon = True
         t.start()
 
     def handle_error(self, request, client_address):

@@ -65,4 +65,6 @@ def start(base_url):
 
     domain = base_url
 
-    Thread(target=run).start()
+    t = Thread(target=run)
+    t.daemon = True  # no debe impedir que Kodi se cierre
+    t.start()

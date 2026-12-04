@@ -290,7 +290,22 @@ def set_infolabels(listitem, item, player=False):
     # ~ values icon, thumb or poster are skin dependent.. so we set all to avoid problems. if not exists thumb it's used icon value
     icon_image = "DefaultFolder.png" if item.folder else "DefaultVideo.png"
     poster_image = item.poster if item.poster != '' else item.thumbnail
-    listitem.setArt({'icon': icon_image, 'thumb': item.thumbnail, 'poster': poster_image, 'fanart': item.fanart})
+
+    # ~ Los items de los menús llevan el fanart.jpg del addon y item.clone() lo hereda en todos los
+    # ~ hijos, así que cada vídeo acababa con la misma imagen de fondo. Si el item trae una imagen
+    # ~ remota propia (póster/miniatura del vídeo) y su fanart está vacío o es el del addon, o no es
+    # ~ una URL (TMDB no lo encontró), se usa esa imagen como fanart.
+    fanart_image = item.fanart
+    try:
+        own_art = poster_image if str(poster_image).lower().startswith('http') else item.thumbnail
+        if str(own_art).lower().startswith('http'):
+            fa = str(fanart_image or '')
+            if (not fa) or (not fa.lower().startswith('http') and 'multimedia' in fa.replace(chr(92), '/').lower()):
+                fanart_image = own_art
+    except Exception:
+        pass
+
+    listitem.setArt({'icon': icon_image, 'thumb': item.thumbnail, 'poster': poster_image, 'fanart': fanart_image})
 
     # ~ Para evitar algunas acciones de kodi en menú contextual (Play, Mark as watched, etc.)
     if not item.folder:
