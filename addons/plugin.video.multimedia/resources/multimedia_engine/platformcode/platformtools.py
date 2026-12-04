@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 
-import sys, os, re
+import sys, os, re, traceback
 
 import xbmc, xbmcgui, xbmcplugin, xbmcvfs
 
@@ -485,6 +485,21 @@ def set_context_commands(item, parent_item, colores):
 
         # ~ context_commands = sorted(context_commands, key=lambda comand: comand[0])
 
+    # ~ Añadir a las carpetas de Favoritos propias del addon (menú Favoritos del menú principal)
+    try:
+        if item.action and item.channel not in ['actions', 'helper', 'manager', 'tester', 'filters', 'domains',
+                                                'proxysearch', 'mainmenu', 'submnuctext', 'submnuteam']:
+            if item.folder or item.action in ['findvideos', 'play']:
+                from urllib.parse import urlencode
+                thumb_fav = item.thumbnail if str(item.thumbnail).lower().startswith('http') else ''
+                fanart_fav = item.fanart if str(item.fanart).lower().startswith('http') else thumb_fav
+                run_fav = 'RunPlugin("plugin://plugin.video.multimedia/?%s")' % urlencode({
+                    'action': 'fav_add', 'title': re.sub(r'\[/?(COLOR[^\]]*|B|I)\]', '', item.title or ''),
+                    'url': config.build_url(item), 'thumb': thumb_fav, 'fanart': fanart_fav,
+                    'plot': (item.plot or '')[:300], 'folder': '1' if item.folder else '0'})
+                context_commands.append(('[B]Añadir a Favoritos[/B]', run_fav))
+    except Exception:
+        logger.error('fav context: %s' % traceback.format_exc())
     return context_commands
 
 

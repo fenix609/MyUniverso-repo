@@ -6,7 +6,7 @@ import xbmc
 import xbmcgui
 import xbmcplugin
 
-from . import multimedia_bridge, catalog, cloudfolders, hosters, media, menu, player, probe, utils
+from . import multimedia_bridge, catalog, cloudfolders, favorites, hosters, media, menu, player, probe, utils
 
 HANDLE = -1
 BASE = ""
@@ -20,6 +20,31 @@ def url_for(**kwargs):
     if SLIDE and "slide" not in kwargs:
         kwargs["slide"] = "1"
     return "{}?{}".format(BASE, urlencode(kwargs))
+
+
+_NO_FAV = ("nolink", "photo_error", "slideshow", "playall", "auto_test", "open_settings", "fav_", "favs", "favfolder")
+
+
+def _add_dir(url, item, is_folder):
+    """addDirectoryItem + 'Añadir a Favoritos' en el menú contextual de cada enlace."""
+    try:
+        if not SLIDE and COLLECT is None and not any("action={}".format(a) in url or "action={}".format(a) in url.replace("%3D", "=") for a in _NO_FAV):
+            def art(key):
+                try:
+                    return item.getArt(key) or ""
+                except Exception:
+                    return ""
+            plot = ""
+            try:
+                plot = item.getVideoInfoTag().getPlot() or ""
+            except Exception:
+                pass
+            title = item.getLabel()
+            item.addContextMenuItems([favorites.context_item(
+                title, url, thumb=art("thumb") or art("icon"), fanart=art("fanart"), plot=plot, folder=is_folder)])
+    except Exception as exc:  # el menú de favoritos nunca debe romper un listado
+        utils.log("favoritos: {}".format(exc), error=True)
+    xbmcplugin.addDirectoryItem(HANDLE, url, item, is_folder)
 
 
 def _art(item, entry):
@@ -37,7 +62,7 @@ def add_folder(label, url, entry=None):
     info = media.video_info(entry, label)
     if len(info) > 1:  # solo si el nodo trae información (plot, year, genre...)
         item.setInfo("video", info)
-    xbmcplugin.addDirectoryItem(HANDLE, url, item, True)
+    _add_dir(url, item, True)
 
 
 _IMAGE_TYPES = ("image", "photo", "foto", "imagen")
@@ -87,7 +112,7 @@ def _add_photo(entry):
         url = _photo_url(entry)
     except hosters.ResolveError as exc:
         utils.log("Foto '{}': {}".format(title, exc), error=True)
-        xbmcplugin.addDirectoryItem(HANDLE, url_for(action="photo_error", msg=str(exc)), item, False)
+        _add_dir(url_for(action="photo_error", msg=str(exc)), item, False)
         return
     item.setInfo("pictures", {"title": title})
     ext = media._ext(entry.get("name") or entry.get("title") or "")
@@ -95,7 +120,7 @@ def _add_photo(entry):
     item.setContentLookup(False)
     if not entry.get("thumb"):
         item.setArt({"thumb": url, "icon": url})
-    xbmcplugin.addDirectoryItem(HANDLE, url, item, False)
+    _add_dir(url, item, False)
 
 
 def _add_cloud_audio(entry):
@@ -107,10 +132,10 @@ def _add_cloud_audio(entry):
         url = _photo_url(entry)
     except hosters.ResolveError as exc:
         utils.log("Canción '{}': {}".format(title, exc), error=True)
-        xbmcplugin.addDirectoryItem(HANDLE, url_for(action="photo_error", msg=str(exc)), item, False)
+        _add_dir(url_for(action="photo_error", msg=str(exc)), item, False)
         return
     item.setProperty("IsPlayable", "true")
-    xbmcplugin.addDirectoryItem(HANDLE, url_for(action="play", url=url, title=title, kind="audio"), item, False)
+    _add_dir(url_for(action="play", url=url, title=title, kind="audio"), item, False)
 
 
 def _collect(entry):
@@ -141,13 +166,13 @@ def _add_controls(entries, target):
                              ("[B]▶ Presentación aleatoria (con subcarpetas)[/B]", {"mode": "random"})):
             item = xbmcgui.ListItem(label=label)
             item.setInfo("pictures", {"title": label})
-            xbmcplugin.addDirectoryItem(HANDLE, url_for(action="slideshow", target=target, **extra), item, False)
+            _add_dir(url_for(action="slideshow", target=target, **extra), item, False)
     if any(_is_audio_entry(e) for e in entries):
         for label, extra in (("[B]▶ Reproducir toda la carpeta[/B]", {}),
                              ("[B]▶ Reproducir toda la carpeta en aleatorio[/B]", {"shuffle": "1"})):
             item = xbmcgui.ListItem(label=label)
             item.setInfo("music", {"title": label})
-            xbmcplugin.addDirectoryItem(HANDLE, url_for(action="playall", target=target, **extra), item, False)
+            _add_dir(url_for(action="playall", target=target, **extra), item, False)
 
 
 def start_slideshow(target, mode):
@@ -215,7 +240,7 @@ def add_media(entry):
         item.setInfo("video", media.video_info(entry, title))
         item.setProperty("IsPlayable", "true")
         pairs = json.dumps([[x["name"], x["url"]] for x in sources], ensure_ascii=False)
-        xbmcplugin.addDirectoryItem(HANDLE, url_for(action="play_src", src=pairs, title=title), item, False)
+        _add_dir(url_for(action="play_src", src=pairs, title=title), item, False)
         return
     kind, sub, yt_id = media.item_kind(entry)
 
@@ -224,7 +249,7 @@ def add_media(entry):
         _art(item, entry)
         item.setInfo("video", media.video_info(entry, title))
         item.setProperty("IsPlayable", "true")
-        xbmcplugin.addDirectoryItem(HANDLE, url_for(action="nolink", title=title), item, False)
+        _add_dir(url_for(action="nolink", title=title), item, False)
         return
     if kind == "drive":
         proxy = utils.drive_proxy_base()  # con proxy local Kodi no se queda esperando a Drive al parar
@@ -240,7 +265,7 @@ def add_media(entry):
         item.setInfo("video", media.video_info(entry, title))
         _art(item, entry)
         item.setProperty("IsPlayable", "true")
-        xbmcplugin.addDirectoryItem(HANDLE, media.youtube_url("video", yt_id), item, False)
+        _add_dir(media.youtube_url("video", yt_id), item, False)
         return
 
     if kind == "torrent":
@@ -248,7 +273,7 @@ def add_media(entry):
         item.setInfo("video", media.video_info(entry, title))
         _art(item, entry)
         item.setProperty("IsPlayable", "true")
-        xbmcplugin.addDirectoryItem(HANDLE, url_for(action="play", url=entry.get("url", ""), title=title, kind="torrent"), item, False)
+        _add_dir(url_for(action="play", url=entry.get("url", ""), title=title, kind="torrent"), item, False)
         return
 
     url = entry.get("url", "")
@@ -257,7 +282,7 @@ def add_media(entry):
         item = xbmcgui.ListItem(label=title)
         _art(item, entry)
         item.setProperty("IsPlayable", "true")
-        xbmcplugin.addDirectoryItem(HANDLE, url_for(action="nolink", title=title), item, False)
+        _add_dir(url_for(action="nolink", title=title), item, False)
         return
     if entry.get("headers"):
         url = "{}|{}".format(url, entry["headers"])
@@ -268,7 +293,7 @@ def add_media(entry):
         item.setInfo("pictures", {"title": title})
         if not entry.get("thumb"):
             item.setArt({"thumb": url, "icon": url})
-        xbmcplugin.addDirectoryItem(HANDLE, url, item, False)
+        _add_dir(url, item, False)
         return
     if kind == "audio":
         item.setInfo("music", {"title": title, "artist": entry.get("artist", ""),
@@ -276,7 +301,7 @@ def add_media(entry):
     else:
         item.setInfo("video", media.video_info(entry, title))
     item.setProperty("IsPlayable", "true")
-    xbmcplugin.addDirectoryItem(HANDLE, url_for(action="play", url=url, title=title, kind=kind), item, False)
+    _add_dir(url_for(action="play", url=url, title=title, kind=kind), item, False)
 
 
 # Entradas que no se muestran nunca (aunque vengan del catálogo en línea)
@@ -287,6 +312,8 @@ HIDDEN_TITLES = ("big buck bunny (mp4)",)
 def list_root():
     for sec in catalog.load_menu():
         add_folder(sec["name"], url_for(action="section", id=sec["id"]), sec)
+    add_folder("Favoritos", url_for(action="favs"),
+               {"plot": "Tus carpetas de favoritos: crea las que quieras y guarda en ellas cualquier enlace"})
     xbmcplugin.setContent(HANDLE, "files")
     xbmcplugin.endOfDirectory(HANDLE)
 
@@ -698,6 +725,22 @@ def run(argv, menu_url=None):
         list_tdt_group(params.get("file", ""), params.get("group", ""))
     elif action == "folder":
         list_folder(params.get("path", ""))
+    elif action == "favs":
+        favorites.list_folders(HANDLE)
+    elif action == "favfolder":
+        favorites.list_items(HANDLE, params.get("name", ""))
+    elif action == "fav_new":
+        favorites.new_folder()
+    elif action == "fav_add":
+        favorites.add(params)
+    elif action == "fav_rename":
+        favorites.rename_folder(params.get("name", ""))
+    elif action == "fav_delete":
+        favorites.delete_folder(params.get("name", ""))
+    elif action == "fav_remove":
+        favorites.remove_item(params.get("name", ""), params.get("index", ""))
+    elif action == "fav_move":
+        favorites.move_item(params.get("name", ""), params.get("index", ""))
     elif action == "play":
         utils.log("play '{}' kind={} destino={}".format(params.get("title", ""), params.get("kind", "video"),
                                                        utils.safe_url(params.get("url", ""))))
