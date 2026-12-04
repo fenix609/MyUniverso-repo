@@ -1,0 +1,18 @@
+Navegador Web 1.0.1
+
+Cambios:
+- Añadido Pornhub como canal preconfigurado con confirmación 18+.
+- DonTorrent abre un menú inicial propio: Películas, Series, Documentales y Dominios oficiales.
+- Al actualizar dominios/proxies se pregunta si se mantiene el dominio, se consulta la lista oficial o se introduce uno manualmente.
+- Se incorpora como fuente local de candidatos la lista de proxies incluida en el ZIP Balandro 4.0.34 aportado por el usuario; los proxies se prueban antes de memorizarlos.
+- Se elimina la generación ciega de decenas de dominios TLD: solo se prueban el dominio actual, dominios guardados y listas configuradas/oficiales.
+- El lector reconoce algunos enlaces publicados en atributos data-href/data-url/data-link y navegación explícita en onclick/location.
+
+Limitaciones conocidas:
+- DonTorrent muestra actualmente un aviso de JavaScript desactivado; el lector HTML de Kodi no ejecuta JavaScript. Por tanto, las páginas que generen el enlace torrent mediante JavaScript/PoW pueden seguir sin exponer el torrent al add-on.
+- No se puede garantizar reproducción de todos los formatos ni de todos los servidores. ResolveURL y un motor torrent compatible deben estar instalados y actualizados.
+- Los proxies públicos son inestables y no deben usarse para cuentas, contraseñas ni datos privados.
+- El canal Pornhub puede variar su HTML o exigir verificaciones; el add-on no evade desafíos anti-bot ni controles de acceso.
+
+Créditos/licencia:
+La lista de proxies y el fichero informativo de dominios se han tomado del archivo Balandro 4.0.34 proporcionado por el usuario. Se incluyen bajo los términos GPL-3.0 del archivo de licencia incluido en resources/data. No se ha incorporado código fuente de Balandro al núcleo de Navegador Web.

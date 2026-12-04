@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<settings>
+  <category label="General">
+    <setting id="timeout" type="slider" label="Tiempo de espera de red (segundos)" default="15" range="5,5,40" option="int"/>
+    <setting id="show_external" type="bool" label="Mostrar enlaces externos no reconocidos" default="false"/>
+    <setting id="max_items" type="slider" label="Máximo de elementos por página" default="300" range="50,50,1000" option="int"/>
+  </category>
+  <category label="Torrents">
+    <setting id="torrent_engine" type="select" label="Motor de torrents" values="Automático|Elementum|Torrest|Quasar|Pulsar" default="Automático"/>
+  </category>
+  <category label="Proxies y dominios">
+    <setting id="proxy_need" type="slider" label="Proxies buenos a buscar por canal" default="5" range="1,1,15" option="int"/>
+    <setting id="proxy_lists" type="text" label="Listas de proxies extra (URLs separadas por ;)" default=""/>
+    <setting id="domain_list_url" type="text" label="Lista de dominios (URL, p.ej. la de Balandro/Alfa)" default=""/>
+    <setting label="Gestionar proxies de los canales" type="action" action="RunPlugin(plugin://plugin.video.navweb/?action=proxies_menu)"/>
+  </category>
+</settings>

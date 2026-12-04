@@ -1,0 +1,21 @@
+Navegador Web 1.0.2
+
+Cambios:
+- DonTorrent: se elimina el menú raíz con rutas de categorías supuestas. Ahora se lee la portada real y se navega por los enlaces que publica la web; esto evita enviar al usuario a rutas inventadas que podían quedar vacías.
+- DonTorrent: se mantiene visible en la portada del canal la acción para actualizar dominios/proxies y se añade el acceso directo para cambiar el dominio.
+- Fichas informativas genéricas para páginas de detalle: título, descripción/sinopsis, imagen (metadato), visitas/reproducciones, número de comentarios, valoración, fecha y duración cuando la web los publica mediante OpenGraph, metadatos HTML, Schema.org JSON-LD o texto etiquetado.
+- Muestra fragmentos de comentarios cuando están presentes en elementos HTML identificados como comentarios.
+- Los datos ausentes no se muestran; no se generan cifras ficticias.
+- Se mantienen los canales DonTorrent y Pornhub, el aviso 18+, la gestión de dominios y los proxies por canal.
+
+Limitaciones:
+- No ejecuta JavaScript ni resuelve desafíos anti-bot/Cloudflare, CAPTCHA o PoW. Si la web genera su catálogo/enlaces dinámicamente, puede seguir sin mostrarlos.
+- La compatibilidad con vídeo depende de Kodi, InputStream Adaptive, ResolveURL y un motor torrent externo (Elementum/Torrest/Quasar/Pulsar). No existe compatibilidad garantizada con todos los formatos/servidores.
+- Los proxies públicos pueden ser inestables o registrar tráfico. No se recomienda usarlos para cuentas ni datos privados.
+- No se ha incorporado código fuente de Balandro. Se conserva la lista de proxies y el fichero informativo de dominios aportados en la versión anterior, junto con su aviso de licencia GPL incluido en el paquete.
+
+Pruebas realizadas:
+- Compilación sintáctica de todos los archivos Python.
+- Pruebas unitarias locales de extracción de metadatos JSON-LD/OpenGraph.
+- Inspección del ZIP final y validación de addon.xml.
+- No probado dentro de Kodi ni con reproducción real desde la red.

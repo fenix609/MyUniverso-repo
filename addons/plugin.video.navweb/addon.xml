@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="plugin.video.navweb" name="Navegador Web" version="1.0.2" provider-name="NavWeb">
+  <requires>
+    <import addon="xbmc.python" version="3.0.0"/>
+    <import addon="script.module.requests"/>
+    <import addon="script.module.resolveurl" optional="true"/>
+  </requires>
+  <extension point="xbmc.python.pluginsource" library="default.py">
+    <provides>video</provides>
+  </extension>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="es_ES">Navega por páginas web compatibles y reproduce medios admitidos</summary>
+    <description lang="es_ES">Introduce la dirección de una web y navega por sus menús. Reproduce torrents (Elementum/Torrest/Quasar), enlaces de servidores (ResolveURL), vídeos directos (mp4, m3u8, mkv, mpd...) y YouTube. Cada canal guarda sus dominios y proxies que funcionan. Independiente de Balandro.</description>
+    <platform>all</platform>
+    <license>GPL-3.0-or-later</license>
+    <assets>
+      <icon>icon.png</icon>
+      <fanart>fanart.jpg</fanart>
+    </assets>
+  </extension>
+</addon>
