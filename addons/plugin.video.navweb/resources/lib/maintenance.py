@@ -82,15 +82,20 @@ def candidates(ch):
 
 
 def adopt(ch, new):
-    new = _root(new)
-    if C.host_of(new) != C.host_of(ch['url']):
+    new = _root(C.norm_url(new))
+    old = _root(ch.get('url', ''))
+    if not new:
+        return False
+    if C.host_of(new) != C.host_of(old):
         alt = ch.setdefault('alt_domains', [])
-        if ch['url'] not in alt:
-            alt.insert(0, ch['url'])
+        if old and old not in alt:
+            alt.insert(0, old)
         if new in alt:
             alt.remove(new)
-        ch['url'] = new
+    # Guardar también si se mantiene el host: antes esa rama descartaba el cambio.
+    ch['url'] = new
     C.save_channel(ch)
+    return True
 
 
 def choose_domain(ch):

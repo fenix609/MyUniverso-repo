@@ -57,9 +57,17 @@ class _P(HTMLParser):
             self.cur = {'href': a['href'], 'text': '', 'img': '', 'alt': '',
                         'rel': a.get('rel') or '', 'cls': a.get('class') or '',
                         'title': a.get('title') or ''}
+            # Algunos catálogos (incluido Pornhub) guardan la carátula en data-*.
+            for k in ('data-thumb', 'data-thumb_url', 'data-image', 'data-poster',
+                      'data-mediumthumb', 'data-mediabook', 'data-src', 'data-original'):
+                if a.get(k) and not a[k].startswith('data:'):
+                    self.cur['img'] = a[k]
+                    break
         elif tag == 'img':
             src = ''
-            for k in ('data-src', 'data-original', 'data-lazy-src', 'data-lazy', 'src'):
+            for k in ('data-thumb', 'data-thumb_url', 'data-image', 'data-poster',
+                      'data-mediumthumb', 'data-mediabook', 'data-src', 'data-original',
+                      'data-lazy-src', 'data-lazy', 'src'):
                 v = a.get(k)
                 if v and not v.startswith('data:'):
                     src = v
@@ -73,6 +81,8 @@ class _P(HTMLParser):
                 self.iframes.append(s)
         elif tag in ('video', 'source', 'audio'):
             s = a.get('src') or a.get('data-src')
+            if tag == 'video' and self.cur is not None and not self.cur['img']:
+                self.cur['img'] = a.get('poster') or a.get('data-poster') or ''
             if s:
                 self.media.append(s)
         elif tag == 'title':
@@ -235,6 +245,16 @@ def parse(html, base):
     def add_play(label, url, kind, thumb=''):
         k = (url if kind != 'magnet' else url.split('&')[0])
         if k in seen:
+            # Si la URL apareció primero en scripts sin imagen, completa la ficha
+            # cuando más adelante se encuentra el enlace de tarjeta con su miniatura.
+            for old in play:
+                old_key = old['url'] if old['kind'] != 'magnet' else old['url'].split('&')[0]
+                if old_key == k:
+                    if thumb and not old.get('thumb'):
+                        old['thumb'] = thumb
+                    if label and (not old.get('label') or old['label'] in ('Vídeo', 'Magnet')):
+                        old['label'] = label
+                    break
             return
         seen.add(k)
         play.append({'label': label, 'url': url, 'kind': kind, 'thumb': thumb})

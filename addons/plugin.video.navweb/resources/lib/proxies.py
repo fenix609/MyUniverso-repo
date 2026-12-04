@@ -64,7 +64,9 @@ def _test(proxy, urls, brand, stop):
         try:
             r = net.request(u, proxy, 8)
             t = net.text_of(r)
-            if r.status_code < 400 and len(t) > 300 and not net.blocked(t) and (not brand or brand in t.lower()):
+            # No exigir el nombre de marca en el HTML: muchos sitios sirven
+            # contenido válido desde CDN o con títulos que no contienen el dominio.
+            if r.status_code < 400 and len(t) > 300 and not net.blocked(t):
                 return u
         except Exception:
             pass

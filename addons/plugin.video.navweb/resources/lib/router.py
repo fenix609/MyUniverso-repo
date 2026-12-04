@@ -48,6 +48,7 @@ def channels():
         item('[B]%s[/B]  [COLOR gray]%s[/COLOR]' % (ch['name'], C.host_of(ch['url'])),
              C.build_url(action='browse', url=ch['url'], ch=cid),
              menu=[('Actualizar dominios y proxies', run('update_channel')),
+                   ('Editar web / dirección', run('edit_channel')),
                    ('Ajustes del canal', run('channel_menu')),
                    ('Eliminar canal', run('delete_channel'))])
     item('[COLOR yellow]+ Añadir canal desde un enlace[/COLOR]', C.build_url(action='add_link'), folder=False)
@@ -80,6 +81,9 @@ def browse(p):
         C.save_channel(ch)
     if ch and ch.get('id', '').startswith('pornhub') and urlparse(url).path in ('', '/'):
         pornhub_menu(ch)
+        return
+    if ch and ch.get('id', '').startswith('dontorrent') and urlparse(url).path in ('', '/'):
+        dontorrent_menu(ch)
         return
     html, final = net.fetch(url, ch)
     if html is None:
@@ -153,10 +157,10 @@ def dontorrent_menu(ch):
     item('[COLOR orange]>> Si no funciona: actualizar dominios y proxies[/COLOR]',
          C.build_url(action='update_channel', ch=ch['id']), folder=False)
     item('[COLOR orange]>> Cambiar dominio[/COLOR]', C.build_url(action='change_domain', ch=ch['id']), folder=False)
-    site_folder(ch, 'Películas', root + 'peliculas')
-    site_folder(ch, 'Series', root + 'series')
-    site_folder(ch, 'Documentales', root + 'documentales')
-    site_folder(ch, 'Dominios oficiales', root + 'dominios')
+    # Rutas que aparecen en el registro real de navegación de este canal.
+    # Evitamos inventar categorías que pueden devolver listados mezclados o vacíos.
+    site_folder(ch, 'Últimos', root + 'ultimos')
+    site_folder(ch, 'Películas HD', root + 'peliculas/hd')
     end()
 
 
@@ -240,9 +244,11 @@ def channel_menu(p):
             if v and ':' in v:
                 ch.setdefault('proxies', []).insert(0, {'p': v.strip(), 'fail': 0})
         elif i == 4:
-            v = C.norm_url(D.input('Nueva dirección', defaultt=ch['url']))
+            raw = D.input('Nueva dirección', defaultt=ch['url'])
+            v = C.norm_url(raw)
             if v:
                 maintenance.adopt(ch, v)
+                ch = C.get_channel(ch['id']) or ch
         elif i == 5:
             v = D.input('Nombre', defaultt=ch['name'])
             if v:
@@ -250,6 +256,29 @@ def channel_menu(p):
         elif i == 6:
             C.ADDON.openSettings()
         C.save_channel(ch)
+    end(False)
+
+
+def edit_channel(p):
+    ch = C.get_channel(p.get('ch')) if p.get('ch') else pick_channel()
+    if not ch:
+        end(False)
+        return
+    d = D
+    name = d.input('Nombre del canal', defaultt=ch.get('name', ''))
+    if name:
+        ch['name'] = name.strip()
+    raw = d.input('Dirección web', defaultt=ch.get('url', ''))
+    if raw:
+        url = C.norm_url(raw)
+        if not urlparse(url).netloc:
+            d.ok(C.NAME, 'La dirección no es válida. Usa http:// o https://')
+            end(False)
+            return
+        maintenance.adopt(ch, url)
+    else:
+        C.save_channel(ch)
+    xbmc.executebuiltin('Container.Refresh')
     end(False)
 
 
@@ -303,6 +332,8 @@ def run():
         end(False)
     elif a == 'channel_menu':
         channel_menu(p)
+    elif a == 'edit_channel':
+        edit_channel(p)
     elif a == 'delete_channel':
         ch = C.get_channel(p['ch'])
         if ch and D.yesno(C.NAME, '¿Eliminar el canal %s?' % ch['name']):

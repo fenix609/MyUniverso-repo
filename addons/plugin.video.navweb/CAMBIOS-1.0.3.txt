@@ -1,0 +1,11 @@
+Navegador Web 1.0.3
+
+Correcciones basadas en kodi.log de Kodi 21.3:
+- Corrige esquemas mal escritos comunes (htps:// y htt://) y solo admite HTTP/HTTPS.
+- Añade Editar web/dirección al menú contextual de cada canal.
+- Guarda el cambio de dirección incluso si el host no cambia.
+- El menú raíz de DonTorrent queda separado de los resultados: muestra Últimos y Películas HD, rutas observadas en el registro, además de cambiar dominio y actualizar dominios/proxies.
+- Las miniaturas detectadas posteriormente completan las entradas de vídeo ya encontradas en scripts; admite más atributos data-* y poster.
+- La búsqueda de proxies ya no descarta respuestas válidas solo porque el HTML no contenga el nombre del dominio.
+
+Limitaciones: no ejecuta JavaScript ni resuelve desafíos anti-bot. No se ha probado dentro de Kodi real.

@@ -81,8 +81,11 @@ def norm_url(u):
     u = (u or '').strip()
     if not u:
         return ''
-    if not re.match(r'^[a-z][a-z0-9+.-]*://', u, re.I):
-        u = 'https://' + u
+    # Solo aceptamos HTTP(S). Corrige errores habituales de escritura como htps://.
+    u = re.sub(r'^htps://', 'https://', u, flags=re.I)
+    u = re.sub(r'^htt://', 'http://', u, flags=re.I)
+    if not re.match(r'^https?://', u, re.I):
+        u = 'https://' + re.sub(r'^[a-z][a-z0-9+.-]*://', '', u, flags=re.I)
     return u
 
 
