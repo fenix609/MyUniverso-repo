@@ -1,0 +1,6 @@
+AVISO DE LICENCIA Y PROCEDENCIA
+
+El motor de servidores integrado en este addon contiene código derivado del proyecto Balandro / Team Balandro.
+Se distribuye bajo los términos de la GNU General Public License, versión 3 (GPL-3.0).
+Este addon integra ese motor dentro de Multimedia y no necesita tener instalado el addon Balandro para ejecutarlo.
+La licencia GPLv3 se incluye en resources/multimedia_engine/LICENSE. Se deben conservar este aviso y los avisos de copyright/licencia aplicables al redistribuir el código.

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<addon id="plugin.video.multimedia" name="multimedia" version="1.10.13" provider-name="fenix609">
+    <requires>
+        <import addon="xbmc.python" version="3.0.0"/>
+        <import addon="plugin.video.youtube"/>
+        <import addon="script.module.requests"/>
+        <import addon="script.module.pycryptodome"/>
+        <import addon="inputstream.adaptive" optional="true"/>
+        <import addon="script.module.resolveurl" optional="true"/>
+    </requires>
+    <extension point="xbmc.python.pluginsource" library="main.py">
+        <provides>video audio image</provides>
+    </extension>
+    <extension point="xbmc.service" library="service.py"/>
+    <extension point="xbmc.addon.metadata">
+        <summary lang="es_ES">multimedia</summary>
+        <description lang="es_ES">Reproduce vídeo, música, fotos, listas M3U, torrents y enlaces de Drive, Mega, TeraBox, Vidoza o Gamovideo. El catálogo se carga desde GitHub (fenix609/MyUniverso-repo).</description>
+        <news>1.10.13: eliminados 38 canales por completo (archivos .py, .json y miniaturas). 1.10.12: nueva pestaña Favoritos en el menú principal con carpetas propias; menú contextual Añadir a Favoritos en todos los enlaces. 1.10.11: cada vídeo usa su propia imagen como fanart (ya no se repite la del menú) y se corrigen hilos que bloqueaban el cierre de Kodi. 1.10.10: menú simplificado generado directamente con Canales, Documentales, Adultos, Descargas, Ayuda, Ajustes, Novedades y Gestionar servidores dentro de Todos los servidores.</news>
+        <platform>all</platform>
+        <license>GNU GPL v3</license>
+        <assets>
+            <icon>icon.png</icon>
+            <fanart>fanart.jpg</fanart>
+        </assets>
+    </extension>
+</addon>

@@ -1,0 +1,54 @@
+# Kodi Media Center language file
+# Addon Name: multimedia
+# Addon id: plugin.video.multimedia
+# Addon Provider: fenix609
+msgid ""
+msgstr ""
+"Project-Id-Version: plugin.video.multimedia\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: es_ES\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgctxt "#30000"
+msgid "General"
+msgstr "General"
+
+msgctxt "#30001"
+msgid "Catalog URL (JSON)"
+msgstr "URL del catálogo (JSON)"
+
+msgctxt "#30002"
+msgid "Catalog URL"
+msgstr "URL del catálogo"
+
+msgctxt "#30003"
+msgid "PIN for the Private section (empty = no PIN)"
+msgstr "PIN de la sección Privado (solo números; vacío = sin PIN)"
+
+msgctxt "#30004"
+msgid "Numeric PIN"
+msgstr "PIN numérico"
+
+msgctxt "#30005"
+msgid "Google Drive API key (optional, more reliable)"
+msgstr "Clave API de Google Drive (opcional, más fiable)"
+
+msgctxt "#30006"
+msgid "Google Drive API key"
+msgstr "Clave API de Google Drive"
+
+msgctxt "#30007"
+msgid "Use a local proxy for Drive (avoids Kodi freezing on stop)"
+msgstr "Usar proxy local para Drive (evita que Kodi se cuelgue al parar)"
+
+msgctxt "#30008"
+msgid "TeraBox 'ndus' cookie (needed for TeraBox links)"
+msgstr "Cookie 'ndus' de TeraBox (necesaria para enlaces de TeraBox)"
+
+msgctxt "#30009"
+msgid "TeraBox 'ndus' cookie"
+msgstr "Cookie 'ndus' de TeraBox"
+
+msgctxt "#30010"
+msgid "Private"
+msgstr "Privado"

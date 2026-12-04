@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Menú principal del addon multimedia.
+     <section>  name    = texto que se ve en Kodi
+                icon, thumb, fanart, poster, banner, clearlogo = imágenes opcionales (URL); plot, year, genre... = información
+                catalog = categoría de catalog.json que se abre (por defecto, el mismo nombre)
+                private = true -> pide el PIN de los ajustes (si hay uno)
+     <submenu>  file    = archivo de esta carpeta (Código) que define el submenú -->
+<menu>
+    <section id="television" name="Televisión" catalog="Televisión" thumb="" fanart="">
+        <submenu id="tdt" name="TDT" file="TDT.xml"/>
+    </section>
+    <section id="peliculas_series" name="Películas y Series" catalog="Películas y Series" thumb="" fanart="">
+        <submenu id="series" name="Series" file="Series.xml" icon="" fanart="" plot="Series con episodios en Google Drive, Mega, TeraBox, Vidoza, Gamovideo..."/>
+        <submenu id="prueba" name="Prueba" file="Prueba.xml"/>
+        <submenu id="servidores" name="Prueba servidores" file="Prueba servidores.xml" plot="Tres vídeos de ejemplo para probar Drive, Mega, TeraBox, Vidoza y Gamovideo."/>
+    </section>
+    <section id="entretenimiento" name="Entretenimiento" catalog="Entretenimiento" thumb="" fanart=""/>
+    <section id="privado" name="Privado" catalog="Privado" private="true" thumb="" fanart=""/>
+</menu>
