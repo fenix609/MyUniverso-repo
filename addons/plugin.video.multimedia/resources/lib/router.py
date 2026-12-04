@@ -6,7 +6,7 @@ import xbmc
 import xbmcgui
 import xbmcplugin
 
-from . import balandro_bridge, catalog, cloudfolders, hosters, media, menu, player, probe, utils
+from . import multimedia_bridge, catalog, cloudfolders, hosters, media, menu, player, probe, utils
 
 HANDLE = -1
 BASE = ""
@@ -306,8 +306,8 @@ def open_section(section_id):
             xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
             return
     extras = [(sub["name"], url_for(action="submenu", file=sub["file"]), sub) for sub in sec.get("submenus", [])]
-    if sec["id"] == "peliculas_series" and not any(str(s.get("file", "")).startswith("balandro:") for s in sec.get("submenus", [])):
-        extras.append(("Servidores", url_for(action="submenu", file="balandro:menu"),
+    if sec["id"] == "peliculas_series" and not any(str(s.get("file", "")).startswith("multimedia:") for s in sec.get("submenus", [])):
+        extras.append(("Servidores", url_for(action="submenu", file="multimedia:menu"),
                        {"plot": "Búsqueda general, películas y series de todos los servidores, y gestión de servidores"}))
     if sec["id"] == "privado":  # carpetas Fotos, Vídeos y Música (Fotos.xml, Videos.xml y Musica.xml de la carpeta Código)
         hechos = {str(s.get("file", "")) for s in sec.get("submenus", [])}
@@ -396,20 +396,20 @@ def _parse_code_file(file, use_cache=True):
 
 
 def list_servidores():
-    """Carpeta 'Servidores': agrupa las entradas de Balandro."""
-    for kind in balandro_bridge.MENU_ORDER:
-        add_folder(balandro_bridge.SHORT[kind], url_for(action="submenu", file="balandro:" + kind),
-                   {"plot": balandro_bridge.KINDS[kind][1]})
+    """Carpeta 'Servidores': agrupa las entradas de multimedia."""
+    for kind in multimedia_bridge.MENU_ORDER:
+        add_folder(multimedia_bridge.SHORT[kind], url_for(action="submenu", file="multimedia:" + kind),
+                   {"plot": multimedia_bridge.KINDS[kind][1]})
     xbmcplugin.setContent(HANDLE, "files")
     xbmcplugin.endOfDirectory(HANDLE)
 
 
 def open_submenu(file):
-    if file == "balandro:menu":
+    if file == "multimedia:menu":
         list_servidores()
         return
-    if file.startswith("balandro:"):
-        balandro_bridge.run([BASE, str(HANDLE)], kind=file.split(":", 1)[1] or "main")
+    if file.startswith("multimedia:"):
+        multimedia_bridge.run([BASE, str(HANDLE)], kind=file.split(":", 1)[1] or "main")
         return
     kind, data = _parse_code_file(file)
     if kind == "tdt":
@@ -656,8 +656,8 @@ def run(argv, menu_url=None):
     BASE, HANDLE = argv[0], int(argv[1])
     if menu_url:
         catalog.MENU_URL = menu_url
-    if len(argv) > 2 and balandro_bridge.is_balandro_query(argv[2]):  # URL generada por Balandro
-        balandro_bridge.run(argv, argv[2])
+    if len(argv) > 2 and multimedia_bridge.is_multimedia_query(argv[2]):  # URL generada por multimedia
+        multimedia_bridge.run(argv, argv[2])
         return
     params = dict(parse_qsl(argv[2][1:]))
     global SLIDE
