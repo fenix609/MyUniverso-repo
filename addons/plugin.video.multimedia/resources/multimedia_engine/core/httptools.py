@@ -134,7 +134,40 @@ def get_cookies(domain):
 load_cookies()
 
 # ~ Mismos parámetros que downloadpage pero con el canal de dónde obtener los proxies como primer parámetro
-def downloadpage_proxy(canal,
+
+# ~ ---- Proxies memorizados por canal --------------------------------------------------------------
+# ~ default.py indica qué canal se está ejecutando (CURRENT_CHANNEL) y su web (CHANNEL_HOST). Si ese canal tiene
+# ~ proxies guardados (ajuste channel_<id>_proxies) se usan automáticamente en TODAS las peticiones a su propia web,
+# ~ aunque el código del canal no los gestione. Los reproductores/hospedadores externos van siempre directos.
+CURRENT_CHANNEL = ''
+CHANNEL_HOST = ''
+_in_proxy = False
+
+
+def _dom(u):
+    try:
+        d = urlparse(u).netloc.lower()
+        return d[4:] if d.startswith('www.') else d
+    except Exception: return ''
+
+
+def downloadpage_proxy(canal, url, *args, **kwargs):
+    global _in_proxy
+    previo = _in_proxy
+    _in_proxy = True
+    try: return _downloadpage_proxy_impl(canal, url, *args, **kwargs)
+    finally: _in_proxy = previo
+
+
+def _auto_proxy_applies(url):
+    if _in_proxy or not CURRENT_CHANNEL or not CHANNEL_HOST: return False
+    try:
+        if not config.get_setting('proxies', CURRENT_CHANNEL, default=''): return False
+    except Exception: return False
+    return _dom(url) == _dom(CHANNEL_HOST) and _dom(url) != ''
+
+
+def _downloadpage_proxy_impl(canal,
                        url, post=None, headers=None, timeout=None, follow_redirects=True, cookies=True, replace_headers=False,
                        add_referer=False, only_headers=False, bypass_cloudflare=True, count_retries=0, raise_weberror=True, 
                        use_proxy=None, use_cache=False, cache_duration=36000):
@@ -324,6 +357,12 @@ def downloadpage(url, post=None, headers=None, timeout=None, follow_redirects=Tr
 
             response["data"] = ""
             return type('HTTPResponse', (), response)
+
+    # ~ Proxies memorizados en el canal actual (ver más arriba)
+    if use_proxy is None and _auto_proxy_applies(url):
+        return downloadpage_proxy(CURRENT_CHANNEL, url, post=post, headers=headers, timeout=timeout, follow_redirects=follow_redirects, cookies=cookies,
+                                  replace_headers=replace_headers, add_referer=add_referer, only_headers=only_headers, bypass_cloudflare=bypass_cloudflare,
+                                  count_retries=count_retries, raise_weberror=raise_weberror, use_cache=use_cache, cache_duration=cache_duration)
 
     # ~ Si existe el fichero en la caché y no ha caducado, se devuelve su contenido sin hacer ninguna petición
     if use_cache:

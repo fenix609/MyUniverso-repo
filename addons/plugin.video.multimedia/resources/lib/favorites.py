@@ -55,7 +55,7 @@ def context_item(title, url, thumb="", fanart="", plot="", folder=False):
     """Entrada de menú contextual (texto, 'RunPlugin(...)') para añadir un enlace a Favoritos."""
     run = _url(action="fav_add", title=title or "", url=url or "", thumb=thumb or "",
                fanart=fanart or "", plot=(plot or "")[:300], folder="1" if folder else "0")
-    return ("[B]Añadir a Favoritos[/B]", 'RunPlugin("{}")'.format(run))
+    return ("[B]Añadir a Mis favoritos[/B]", 'RunPlugin("{}")'.format(run))
 
 
 # ---------- acciones (se lanzan con RunPlugin desde el menú contextual) ----------
@@ -88,7 +88,7 @@ def add(params):
         return
     data = load()
     names = [f["name"] for f in data["folders"]]
-    pick = xbmcgui.Dialog().select("Añadir a Favoritos", [NEW_FOLDER] + names)
+    pick = xbmcgui.Dialog().select("Añadir a Mis favoritos", [NEW_FOLDER] + names)
     if pick < 0:
         return
     if pick == 0:

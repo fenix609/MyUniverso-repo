@@ -77,6 +77,14 @@ if tipo_channel != '':
     try:
         canal = __import__(tipo_channel + item.channel, fromlist=[''])
 
+        # ~ Proxies memorizados en el canal: se usan solos en las peticiones a la web del propio canal
+        if tipo_channel == 'channels.':
+            try:
+                from core import httptools
+                httptools.CURRENT_CHANNEL = item.channel
+                httptools.CHANNEL_HOST = getattr(canal, 'host', '') or ''
+            except: pass
+
         # ~ findvideos se considera reproducible y debe acabar haciendo play (ó play_fake en su defecto)
         if item.action == 'findvideos':
             if hasattr(canal, item.action): itemlist = canal.findvideos(item)
@@ -177,6 +185,16 @@ if tipo_channel != '':
                 if hasattr(canal, item.action):
                     func = getattr(canal, item.action)
                     itemlist = func(item)
+
+                    # ~ Todos los canales: entrada para buscar/guardar proxies en el propio canal (si el canal no trae la suya)
+                    try:
+                        if item.action == 'mainlist' and tipo_channel == 'channels.' and type(itemlist) == list and itemlist \
+                           and not hasattr(canal, 'configurar_proxies') and getattr(canal, 'host', ''):
+                            con = ' [COLOR lime](guardados)[/COLOR]' if config.get_setting('proxies', item.channel, default='') else ''
+                            itemlist.append(Item(channel='manager', action='proxy_channel', canal=item.channel, folder=False, text_color='red',
+                                                 title='[B]Proxies de este canal[/B]' + con, thumbnail=config.get_thumb('flame'),
+                                                 plot='Busca proxies para este canal y los deja guardados en él: se usan siempre, sin buscarlos cada vez.'))
+                    except: pass
                 else:
                     # ~ Si item.folder kodi espera un listado
                     logger.info('Action Not Found in channel')

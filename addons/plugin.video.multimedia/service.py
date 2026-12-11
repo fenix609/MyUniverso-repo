@@ -6,7 +6,7 @@ import xbmc
 import xbmcaddon
 import xbmcgui
 
-from resources.lib import driveproxy
+from resources.lib import driveproxy, migrate
 
 try:
     from resources.lib import megaproxy  # necesita script.module.pycryptodome
@@ -23,6 +23,7 @@ def _log(msg, error=False):
 
 
 def main():
+    migrate.run()
     monitor = xbmc.Monitor()
     home = xbmcgui.Window(10000)
     addon = xbmcaddon.Addon()  # se crea aquí, en el hilo del servicio, y no en los hilos de los proxies

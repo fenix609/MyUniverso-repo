@@ -497,7 +497,7 @@ def set_context_commands(item, parent_item, colores):
                     'action': 'fav_add', 'title': re.sub(r'\[/?(COLOR[^\]]*|B|I)\]', '', item.title or ''),
                     'url': config.build_url(item), 'thumb': thumb_fav, 'fanart': fanart_fav,
                     'plot': (item.plot or '')[:300], 'folder': '1' if item.folder else '0'})
-                context_commands.append(('[B]Añadir a Favoritos[/B]', run_fav))
+                context_commands.append(('[B]Añadir a Mis favoritos[/B]', run_fav))
     except Exception:
         logger.error('fav context: %s' % traceback.format_exc())
     return context_commands

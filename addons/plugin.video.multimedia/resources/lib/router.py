@@ -26,7 +26,7 @@ _NO_FAV = ("nolink", "photo_error", "slideshow", "playall", "auto_test", "open_s
 
 
 def _add_dir(url, item, is_folder):
-    """addDirectoryItem + 'Añadir a Favoritos' en el menú contextual de cada enlace."""
+    """addDirectoryItem + 'Añadir a Mis favoritos' en el menú contextual de cada enlace."""
     try:
         if not SLIDE and COLLECT is None and not any("action={}".format(a) in url or "action={}".format(a) in url.replace("%3D", "=") for a in _NO_FAV):
             def art(key):
@@ -312,7 +312,7 @@ HIDDEN_TITLES = ("big buck bunny (mp4)",)
 def list_root():
     for sec in catalog.load_menu():
         add_folder(sec["name"], url_for(action="section", id=sec["id"]), sec)
-    add_folder("Favoritos", url_for(action="favs"),
+    add_folder("Mis favoritos", url_for(action="favs"),
                {"plot": "Tus carpetas de favoritos: crea las que quieras y guarda en ellas cualquier enlace"})
     xbmcplugin.setContent(HANDLE, "files")
     xbmcplugin.endOfDirectory(HANDLE)

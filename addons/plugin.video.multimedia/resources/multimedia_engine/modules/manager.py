@@ -39,7 +39,11 @@ def mainlist(item):
                                plot='Los desactivados no salen en menús ni en la búsqueda general. Se pueden volver a activar cuando quieras.',
                                thumbnail=config.get_thumb('settings'), fanart=fanart, text_color='yellow'))
 
-    itemlist.append(item.clone(action='add_server', title='[B]Añadir servidor nuevo[/B]',
+    itemlist.append(item.clone(action='add_site', title='[B]Agregar nuevos servidores (por URL de una web)[/B]', folder=False,
+                               plot='Escribe la dirección de cualquier web y se crea un servidor nuevo con sus menús, submenús, vídeos y reproducción. Si la web necesita proxies se pueden buscar y quedan guardados en ese servidor.',
+                               thumbnail=config.get_thumb('search'), fanart=fanart, text_color='lime'))
+
+    itemlist.append(item.clone(action='add_server', title='[B]Añadir servidor desde archivo (.zip / .py / .json)[/B]',
                                plot='Importa un servidor (ficheros .py y .json, o un .zip) desde tu dispositivo o desde una dirección web.',
                                thumbnail=config.get_thumb('help'), fanart=fanart, text_color='chartreuse'))
 
@@ -237,7 +241,8 @@ def list_user(item):
     item.category = 'Servidores añadidos'
 
     for cid in _user_ids():
-        itemlist.append(item.clone(action='del_user', canal=cid, folder=False, title='[COLOR red][B]Borrar[/B][/COLOR]  ' + cid, fanart=fanart, thumbnail=config.get_thumb('help')))
+        con_prox = '  [COLOR lime](proxies guardados)[/COLOR]' if config.get_setting('proxies', cid, default='') else ''
+        itemlist.append(item.clone(action='edit_user', canal=cid, folder=False, title='[B]%s[/B]%s' % (cid, con_prox), plot='Pulsa para: probar la web, cambiar dirección, configurar/quitar proxies o borrar.', fanart=fanart, thumbnail=config.get_thumb('settings')))
 
     if not itemlist: platformtools.dialog_notification(config.__addon_name, 'No has añadido ningún servidor', time=3000)
 
@@ -256,4 +261,131 @@ def del_user(item):
 
     config.set_setting('status', '', item.canal)
     platformtools.dialog_notification(config.__addon_name, 'Borrado: ' + item.canal, time=2000)
+    platformtools.itemlist_refresh()
+
+
+# ---------------- agregar servidor por URL ----------------
+def _slug(txt):
+    txt = re.sub(r'^https?://', '', txt.lower()).split('/')[0]
+    txt = re.sub(r'^www\.', '', txt)
+    txt = re.sub(r'\.[a-z]{2,6}$', '', txt)
+    txt = re.sub(r'[^a-z0-9]+', '', txt)
+    return txt or 'web'
+
+
+def add_site(item):
+    logger.info()
+
+    url = platformtools.dialog_input('', 'Dirección de la web (p.e. https://ejemplo.com)')
+    if not url: return
+    url = url.strip()
+    if not re.match(r'^https?://', url): url = 'https://' + url
+
+    from core import httptools, sitehtml, sitecrawler
+
+    base = _slug(url)
+    cid = base
+    n = 1
+    existentes = _builtin_ids() | set(_user_ids())
+    while cid in existentes:
+        n += 1
+        cid = '%s%d' % (base, n)
+
+    name = platformtools.dialog_input(base.capitalize(), 'Nombre del servidor')
+    if not name: return
+
+    # prueba: ¿abre? ¿se detectan menús y contenido?
+    while True:
+        try:
+            host = sitehtml.urlparse(url)
+            host = host.scheme + '://' + host.netloc + '/'
+            if config.get_setting('proxies', cid, default=''): data = httptools.downloadpage_proxy(cid, url).data
+            else: data = httptools.downloadpage(url).data
+        except Exception as e:
+            logger.error('add_site: %s' % e)
+            data = ''
+
+        if data and '<title>Just a moment...</title>' not in data: break
+
+        op = platformtools.dialog_select('La web no abre desde aquí', ['Buscar proxies y reintentar', 'Crear el servidor igualmente', 'Cancelar'])
+        if op == 0:
+            from core import proxytools
+            proxytools.configurar_proxies_canal(cid, host)
+            continue
+        if op == 1: data = ''; break
+        return
+
+    resumen = ''
+    if data:
+        root = sitehtml.parse(data)
+        menu = sitehtml.find_menu(root, url)
+        cards = sitehtml.find_cards(root, url, sitehtml.flatten_menu(menu))
+        subs = sum(1 for m in menu if m[2])
+        resumen = 'Menús detectados: %d (%d con submenú)[CR]Elementos en portada: %d[CR]' % (len(menu), subs, len(cards))
+        if not menu and not cards: resumen += '[COLOR orange]No se detectó contenido; se crea igualmente (se puede ajustar luego).[/COLOR][CR]'
+
+    if not platformtools.dialog_yesno(config.__addon_name + ' - Agregar servidor', '[B]%s[/B]  ->  %s' % (name, url), resumen + '¿Crear el servidor?'): return
+
+    files = sitecrawler.build_files(cid, name.strip(), url)
+    ok, errs = _install(files)
+
+    if ok:
+        platformtools.dialog_ok(config.__addon_name, 'Servidor [B]%s[/B] creado.' % name, 'Lo verás en Películas / Series y en Servidores añadidos por mí.', 'Si hace falta proxies: entra en el servidor > Acciones > Configurar proxies.')
+        platformtools.itemlist_refresh()
+    else:
+        platformtools.dialog_ok(config.__addon_name, 'No se pudo crear: ' + '; '.join(errs))
+
+
+def edit_user(item):
+    cid = item.canal
+    op = platformtools.dialog_select(cid, ['Configurar / buscar proxies', 'Quitar proxies guardados', 'Cambiar dirección de la web', 'Borrar servidor'])
+    if op < 0: return
+
+    ruta = os.path.join(config.get_user_channels_path(), cid + '.json')
+    try:
+        with io.open(ruta, 'rb') as f: datos = json.loads(f.read().decode('utf-8-sig'))
+    except Exception: datos = {}
+    start = (datos.get('site') or {}).get('start') or ''
+
+    if op == 0:
+        from core import proxytools
+        proxytools.configurar_proxies_canal(cid, start)
+    elif op == 1:
+        config.set_setting('proxies', '', cid)
+        platformtools.dialog_notification(config.__addon_name, 'Proxies quitados de ' + cid, time=2000)
+    elif op == 2:
+        nuevo = platformtools.dialog_input(start, 'Nueva dirección')
+        if nuevo:
+            if not nuevo.startswith('http'): nuevo = 'https://' + nuevo
+            config.set_setting('dominio', nuevo, cid)
+            platformtools.dialog_notification(config.__addon_name, 'Dirección guardada', time=2000)
+    elif op == 3:
+        del_user(item)
+
+    platformtools.itemlist_refresh()
+
+
+# ---------------- proxies guardados por canal (valen para cualquier canal) ----------------
+def proxy_channel(item):
+    cid = item.canal
+    try:
+        mod = __import__('channels.' + cid, fromlist=[''])
+        host = getattr(mod, 'host', '') or ''
+    except Exception:
+        host = ''
+
+    actuales = config.get_setting('proxies', cid, default='')
+    op = platformtools.dialog_select('Proxies de ' + cid + ('  (guardados)' if actuales else ''),
+                                     ['Buscar / configurar proxies', 'Ver los guardados', 'Quitar los guardados'])
+    if op < 0: return
+
+    if op == 0:
+        from core import proxytools
+        proxytools.configurar_proxies_canal(cid, host)
+    elif op == 1:
+        platformtools.dialog_textviewer(config.__addon_name + ' - ' + cid, actuales.replace(',', '[CR]') if actuales else 'Este canal no tiene proxies guardados.')
+    elif op == 2:
+        config.set_setting('proxies', '', cid)
+        platformtools.dialog_notification(config.__addon_name, 'Proxies quitados de ' + cid, time=2000)
+
     platformtools.itemlist_refresh()
