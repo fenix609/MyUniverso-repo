@@ -224,7 +224,7 @@ class Site(object):
         def nuevo(u, server, **kw):
             if u in vistos: return
             vistos.add(u)
-            itemlist.append(Item(channel=self.cid, action='play', title='', url=u, server=server, **kw))
+            itemlist.append(Item(channel=self.cid, action='play', title='', url=u, server=server, native_play=(server == 'directo'), **kw))
 
         rx = self.cfg.get('video_regex')
         if rx:

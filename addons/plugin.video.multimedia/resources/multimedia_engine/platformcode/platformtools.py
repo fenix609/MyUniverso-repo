@@ -1066,7 +1066,8 @@ def play_video(item, parent_item, autoplay=False):
         if not _stream_sets:
             if not kver == 0:
                 if kver >= 18:
-                    if ".mp4" in mediaurl or ".m3u8" in mediaurl: _stream_sets = True
+                    # ~ native_play: vídeos de servidores añadidos por URL se reproducen con el reproductor nativo de Kodi (ffmpegdirect falla con enlaces mp4 firmados)
+                    if (".mp4" in mediaurl and not item.native_play) or ".m3u8" in mediaurl: _stream_sets = True
 
             if _stream_sets:
                 addon_name = 'inputstream.ffmpegdirect'
