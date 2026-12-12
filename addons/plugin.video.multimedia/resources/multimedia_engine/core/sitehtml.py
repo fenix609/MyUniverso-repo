@@ -72,7 +72,7 @@ class _Builder(HTMLParser):
         if n is not None and n.parent is not None: self.cur = n.parent
 
     def handle_data(self, data):
-        if data and self.cur.tag not in ('script', 'style'): self.cur.children.append(data)
+        if data and (self.cur.tag not in ('script', 'style') or 'ld+json' in self.cur.attrs.get('type', '')): self.cur.children.append(data)
 
 
 def parse(html):
@@ -210,7 +210,7 @@ def find_menu(root, base):
         if re.search(r'footer|social|breadcrumb|pagination|widget|sidebar|mobile', _cls(n)): score -= 40
         if score > best_score: best, best_score = n, score
 
-    if best is None: return []
+    if best is None: return _menu_fallback(root, base)
 
     menu = []
     uls = [u for u in iter_nodes(best) if u.tag == 'ul' and not _inside_ul(u, best)]
@@ -229,7 +229,50 @@ def find_menu(root, base):
         seen.add(k)
         out.append([t, u, ch])
 
+    if len(out) < 2:
+        fb = _menu_fallback(root, base)
+        if len(fb) > len(out): return fb
+
     return out[:80]
+
+
+CAT_RE = re.compile(r'/(?:categor[a-z]*|cat|genero[s]?|genre[s]?|tag[s]?|etiqueta[s]?|canal(?:es)?|channel[s]?|pornstar[s]?|actriz|actrices|actor(?:es)?|series|peliculas|movies|videos|top|mas-vistos|popular(?:es)?|new|nuevos|ultimos)(?:/|-|$|\?)', re.I)
+
+
+def _menu_fallback(root, base):
+    """Sin <nav>/menu: busca el grupo de enlaces de solo texto más grande, o enlaces con pinta de categoría."""
+    best, best_n = None, 0
+    for n in iter_nodes(root):
+        if n.tag not in ('ul', 'div', 'section', 'p', 'span', 'ol', 'header'): continue
+        if _inside(n, ('footer', 'script', 'style')): continue
+        links = [a for a in n.children if isinstance(a, Node) and a.tag == 'a']
+        if n.tag in ('ul', 'ol'):
+            links = []
+            for li in n.children:
+                if isinstance(li, Node) and li.tag == 'li':
+                    a = _first(li, 'a')
+                    if a is not None: links.append(a)
+        good = []
+        for a in links:
+            u, t = _clean_url(a.attrs.get('href', ''), base), text_of(a)
+            if u and _same_site(u, base) and _title_ok(t) and len(t) <= 40 and _first(a, 'img') is None: good.append([t, u, []])
+        if 4 <= len(good) <= 80 and len(good) > best_n: best, best_n = good, len(good)
+
+    if best:
+        seen, out = set(), []
+        for t, u, c in best:
+            if (t.lower(), u) in seen: continue
+            seen.add((t.lower(), u)); out.append([t, u, c])
+        return out
+
+    # último recurso: cualquier enlace con pinta de categoría
+    seen, out = set(), []
+    for a in iter_nodes(root):
+        if a.tag != 'a': continue
+        u, t = _clean_url(a.attrs.get('href', ''), base), text_of(a)
+        if u and _same_site(u, base) and CAT_RE.search(u) and _title_ok(t) and len(t) <= 40 and u not in seen:
+            seen.add(u); out.append([t, u, []])
+    return out[:60] if len(out) >= 3 else []
 
 
 def _inside_ul(n, stop):
@@ -288,6 +331,14 @@ def find_cards(root, base, exclude_urls=None):
             if key == base.rstrip('/') or key == home or key in exclude: return
 
             img = _first(a, 'img')
+            if img is None:  # la miniatura puede estar junto al enlace, en el contenedor
+                p = a.parent
+                for _ in range(2):
+                    if p is None or p.tag in ('body', 'main', 'root', 'ul', 'ol'): break
+                    imgs = [i for i in iter_nodes(p) if i.tag == 'img']
+                    anchors = [x for x in iter_nodes(p) if x.tag == 'a' and _clean_url(x.attrs.get('href', ''), base)]
+                    if len(imgs) == 1 and len(anchors) <= 4: img = imgs[0]; break
+                    p = p.parent
             if need_img and img is None: return
 
             title = _card_title(a, img)
@@ -321,7 +372,58 @@ def find_cards(root, base, exclude_urls=None):
         alt = collect(False, True)
         if len(alt) > len(cards): cards = alt
 
+    if len(cards) < 3:
+        extra = _jsonld_cards(root, base)
+        if len(extra) > len(cards): cards = extra
+
     return cards[:200]
+
+
+def _jsonld_cards(root, base):
+    import json
+    out, seen = [], set()
+
+    def visit(o):
+        if isinstance(o, list):
+            for x in o: visit(x)
+        elif isinstance(o, dict):
+            u = o.get('url') or o.get('@id') or ''
+            t = o.get('name') or o.get('headline') or ''
+            if isinstance(u, str) and isinstance(t, str) and t and u.startswith('http') and _same_site(u, base) and u not in seen \
+               and (o.get('@type') in ('VideoObject', 'Movie', 'TVSeries', 'TVEpisode', 'Article', 'ListItem', 'CreativeWork') or 'thumbnailUrl' in o or 'image' in o):
+                th = o.get('thumbnailUrl') or o.get('image') or ''
+                if isinstance(th, list): th = th[0] if th else ''
+                if isinstance(th, dict): th = th.get('url', '')
+                seen.add(u); out.append({'title': t.strip(), 'url': u, 'thumb': th if isinstance(th, str) else ''})
+            for v in o.values():
+                if isinstance(v, (list, dict)): visit(v)
+
+    for n in iter_nodes(root):
+        if n.tag == 'script' and 'ld+json' in n.attrs.get('type', ''):
+            raw = ''.join(c for c in n.children if isinstance(c, str))
+            try: visit(json.loads(raw))
+            except Exception: pass
+    return out
+
+
+def describe(html, base):
+    """Resumen para diagnóstico."""
+    root = parse(html)
+    title = ''
+    for n in iter_nodes(root):
+        if n.tag == 'title': title = text_of(n); break
+    nodes = list(iter_nodes(root))
+    m = find_menu(root, base)
+    c = find_cards(root, base, flatten_menu(m))
+    low = (html or '').lower()
+    flags = []
+    if 'just a moment' in low or 'cf-browser-verification' in low or 'challenge-platform' in low: flags.append('protección Cloudflare')
+    if re.search(r'mayor de 18|mayor de edad|over 18|18\+|age verification|verificaci[oó]n de edad|enter site|entrar', low) and sum(1 for n in nodes if n.tag == 'a') < 25: flags.append('posible aviso de mayoría de edad')
+    if sum(1 for n in nodes if n.tag == 'script') > 8 and sum(1 for n in nodes if n.tag == 'a') < 10: flags.append('contenido cargado por JavaScript (pocos enlaces en el HTML)')
+    if 'captcha' in low: flags.append('captcha')
+    return {'title': title, 'bytes': len(html or ''), 'links': sum(1 for n in nodes if n.tag == 'a'), 'imgs': sum(1 for n in nodes if n.tag == 'img'),
+            'scripts': sum(1 for n in nodes if n.tag == 'script'), 'iframes': sum(1 for n in nodes if n.tag == 'iframe'),
+            'menu': len(m), 'cards': len(c), 'flags': flags}
 
 
 def find_next(root, html, base, current):

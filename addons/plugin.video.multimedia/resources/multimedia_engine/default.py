@@ -57,7 +57,13 @@ else:
     # ~ channel puede ser un canal ó un módulo
     path = os.path.join(config.get_runtime_path(), 'channels', item.channel + ".py")
     if not os.path.exists(path): path = os.path.join(config.get_user_channels_path(), item.channel + ".py")  # servidor añadido por el usuario
-    if os.path.exists(path): tipo_channel = 'channels.'
+    if os.path.exists(path):
+        tipo_channel = 'channels.'
+        if path.startswith(config.get_user_channels_path()):
+            try:
+                from core import sitecrawler
+                sitecrawler.upgrade_wrapper(path)
+            except: pass
     else:
         path = os.path.join(config.get_runtime_path(), 'modules', item.channel + ".py")
         if os.path.exists(path): tipo_channel = 'modules.'

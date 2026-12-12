@@ -46,18 +46,24 @@ class Site(object):
         p = sitehtml.urlparse(self.start)
         self.host = p.scheme + '://' + p.netloc + '/'
         self.cfg = _addon_json(cid).get('site', {}) or {}
+        self.last = {}
 
     # ------------------------------------------------------------------ descarga (con proxies del canal)
     def get(self, url, post=None, headers=None):
         hay_proxies = config.get_setting('proxies', self.cid, default='')
         interno = url.startswith(self.host)
 
+        self.last = {'url': url, 'proxy': bool(hay_proxies and interno), 'code': None, 'error': ''}
+
         try:
             if hay_proxies and interno: resp = httptools.downloadpage_proxy(self.cid, url, post=post, headers=headers)
             else: resp = httptools.downloadpage(url, post=post, headers=headers)
             data = resp.data
+            self.last['code'] = getattr(resp, 'code', None)
+            self.last['error'] = str(getattr(resp, 'error', '') or '')
         except Exception as e:
             logger.error('%s: %s' % (self.cid, e))
+            self.last['error'] = str(e)
             return ''
 
         if not isinstance(data, str):
@@ -89,7 +95,8 @@ class Site(object):
             itemlist.append(self._menu_item(item, t, u, ch))
 
         if not menu:
-            itemlist.append(item.clone(action='', title='[COLOR gray]No se detectó un menú. Usa la página principal o Buscar.[/COLOR]', folder=False))
+            d = sitehtml.describe(data, self.start)
+            itemlist.append(item.clone(action='diagnostico', title='[COLOR orange]No se detectó un menú[/COLOR] (la web devolvió %d bytes, %d enlaces) - pulsa para diagnóstico' % (d['bytes'], d['links']), folder=False))
 
         return itemlist
 
@@ -290,6 +297,8 @@ class Site(object):
         itemlist.append(item.clone(action='set_domain', title='[B]%s[/B]' % ('Modificar/Eliminar la dirección memorizada' if memo else 'Informar nueva dirección (si la web cambió)'),
                                    folder=False, text_color='darkorange'))
 
+        itemlist.append(item.clone(action='diagnostico', title='[B]Diagnóstico de la web[/B] (guarda un informe para enviar)', folder=False, text_color='gold'))
+
         itemlist.append(item.clone(action='clear_search', title='Volver a detectar el buscador de la web', folder=False, text_color='lightskyblue'))
 
         itemlist.append(self.item_proxies(item))
@@ -314,6 +323,40 @@ class Site(object):
         from modules import submnuctext
         item.from_channel = self.cid
         submnuctext._quitar_proxies(item)
+        return True
+
+    def diagnostico(self, item):
+        """Descarga la portada y guarda HTML + informe en la carpeta de datos del add-on."""
+        data = self.get(self.start)
+        info = dict(self.last)
+        d = sitehtml.describe(data, self.start) if data else {}
+
+        carpeta = os.path.join(config.get_data_path(), 'diagnostico')
+        if not os.path.exists(carpeta): os.makedirs(carpeta)
+        f_html = os.path.join(carpeta, '%s.html' % self.cid)
+        f_txt = os.path.join(carpeta, '%s.txt' % self.cid)
+
+        try:
+            with open(f_html, 'wb') as f: f.write((data or '').encode('utf-8', 'ignore'))
+        except Exception: pass
+
+        lineas = ['Servidor: %s' % self.cid, 'Web: %s' % self.start, 'Proxies guardados: %s' % (config.get_setting('proxies', self.cid, default='') or 'ninguno'),
+                  'Usó proxy: %s' % info.get('proxy'), 'Código HTTP: %s' % info.get('code'), 'Error: %s' % (info.get('error') or '-')]
+        if d:
+            lineas += ['Título de la página: %s' % d['title'], 'Tamaño: %d bytes' % d['bytes'], 'Enlaces: %d  Imágenes: %d  Scripts: %d  Iframes: %d' % (d['links'], d['imgs'], d['scripts'], d['iframes']),
+                       'Menú detectado: %d entradas  Elementos detectados: %d' % (d['menu'], d['cards']),
+                       'Avisos: %s' % (', '.join(d['flags']) or 'ninguno')]
+            lineas.append('Primeros 600 caracteres del HTML:')
+            lineas.append(re.sub(r'\s+', ' ', data[:600]))
+        else:
+            lineas.append('La web NO devolvió contenido.')
+
+        txt = '\n'.join(lineas)
+        try:
+            with open(f_txt, 'wb') as f: f.write(txt.encode('utf-8'))
+        except Exception: pass
+
+        platformtools.dialog_textviewer(ADDON + ' - Diagnóstico', txt.replace('\n', '[CR]') + '[CR][CR]Guardado en:[CR]' + carpeta)
         return True
 
     def test_web(self, item):
@@ -350,6 +393,7 @@ class Site(object):
 # ---------------------------------------------------------------------- generador del <id>.py
 TEMPLATE = '''# -*- coding: utf-8 -*-
 # Servidor creado desde "Agregar nuevo servidor por URL". No hace falta editarlo: la lógica está en core/sitecrawler.py
+# (versión de plantilla 2: cualquier acción nueva de Site queda disponible sin regenerar este fichero)
 
 from core import sitecrawler
 
@@ -359,16 +403,12 @@ _s = sitecrawler.Site(%(cid)r, host)
 
 
 def mainlist(item): return _s.mainlist(item)
-def submenu(item): return _s.submenu(item)
-def list_all(item): return _s.list_all(item)
-def findvideos(item): return _s.findvideos(item)
 def search(item, texto): return _s.search(item, texto)
-def acciones(item): return _s.acciones(item)
-def configurar_proxies(item): return _s.configurar_proxies(item)
-def quitar_proxies(item): return _s.quitar_proxies(item)
-def test_web(item): return _s.test_web(item)
-def set_domain(item): return _s.set_domain(item)
-def clear_search(item): return _s.clear_search(item)
+
+
+def __getattr__(name):
+    if name.startswith('__'): raise AttributeError(name)
+    return getattr(_s, name)
 '''
 
 
@@ -394,3 +434,18 @@ def build_files(cid, name, url):
     }
 
     return {cid + '.py': py.encode('utf-8'), cid + '.json': json.dumps(datos, ensure_ascii=False, indent=2).encode('utf-8')}
+
+
+def upgrade_wrapper(path):
+    """Regenera el .py de un servidor creado con una plantilla antigua (conserva su dirección)."""
+    try:
+        with open(path, 'rb') as f: src = f.read().decode('utf-8-sig')
+        if 'sitecrawler' not in src or 'versión de plantilla 2' in src: return
+        host = re.search(r"^host = '([^']+)'", src, re.M)
+        cid = re.search(r"Site\('([^']+)'", src)
+        if not host or not cid: return
+        with open(path, 'wb') as f: f.write((TEMPLATE % {'host': host.group(1), 'cid': cid.group(1)}).encode('utf-8'))
+        pyc = os.path.join(os.path.dirname(path), '__pycache__')
+        logger.info('Servidor actualizado a la plantilla nueva: %s' % path)
+    except Exception as e:
+        logger.error('upgrade_wrapper: %s' % e)
