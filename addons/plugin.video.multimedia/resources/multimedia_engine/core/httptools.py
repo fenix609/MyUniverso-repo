@@ -141,6 +141,7 @@ load_cookies()
 # ~ aunque el código del canal no los gestione. Los reproductores/hospedadores externos van siempre directos.
 CURRENT_CHANNEL = ''
 CHANNEL_HOST = ''
+LAST_PROXY = ''  # proxy con el que ha funcionado la última petición de downloadpage_proxy
 _in_proxy = False
 
 
@@ -171,6 +172,9 @@ def _downloadpage_proxy_impl(canal,
                        url, post=None, headers=None, timeout=None, follow_redirects=True, cookies=True, replace_headers=False,
                        add_referer=False, only_headers=False, bypass_cloudflare=True, count_retries=0, raise_weberror=True, 
                        use_proxy=None, use_cache=False, cache_duration=36000):
+
+    global LAST_PROXY
+    LAST_PROXY = ''
 
     del_proxies = []
 
@@ -255,6 +259,8 @@ def _downloadpage_proxy_impl(canal,
                     new_proxies = proxy + ', ' + ', '.join(proxies)
                     config.set_setting('proxies', new_proxies, canal)
                 break
+
+    if proxy_ok and proxy: LAST_PROXY = proxy
 
     if not proxy_ok: 
         if use_proxy == None:

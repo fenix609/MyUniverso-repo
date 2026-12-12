@@ -9,6 +9,11 @@ import xbmcgui
 from resources.lib import driveproxy, migrate
 
 try:
+    from resources.lib import relayproxy
+except ImportError as _exc:
+    relayproxy = None
+
+try:
     from resources.lib import megaproxy  # necesita script.module.pycryptodome
 except ImportError as _exc:
     megaproxy = None
@@ -16,6 +21,7 @@ except ImportError as _exc:
 
 DRIVE_PROPERTY = "multimedia.drive_proxy_port"
 MEGA_PROPERTY = "multimedia.mega_proxy_port"
+RELAY_PROPERTY = "multimedia.relay_proxy_port"
 
 
 def _log(msg, error=False):
@@ -51,6 +57,16 @@ def main():
             _log("Proxy de Mega en 127.0.0.1:{}".format(server.server_address[1]))
         except OSError as exc:
             _log("No se pudo iniciar el proxy de Mega: {}".format(exc), error=True)
+
+    if relayproxy is not None:
+        try:
+            server = relayproxy.make_server(log=lambda msg: _log(msg))
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            home.setProperty(RELAY_PROPERTY, str(server.server_address[1]))
+            running.append((server, RELAY_PROPERTY))
+            _log("Relé de vídeo por proxy en 127.0.0.1:{}".format(server.server_address[1]))
+        except OSError as exc:
+            _log("No se pudo iniciar el relé de vídeo: {}".format(exc), error=True)
 
     if not running:
         return

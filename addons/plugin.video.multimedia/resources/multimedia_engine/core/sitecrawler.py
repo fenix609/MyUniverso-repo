@@ -49,32 +49,61 @@ class Site(object):
         self.last = {}
 
     # ------------------------------------------------------------------ descarga (con proxies del canal)
-    def get(self, url, post=None, headers=None):
-        hay_proxies = config.get_setting('proxies', self.cid, default='')
-        interno = url.startswith(self.host)
+    def _fetch(self, url, post, headers, proxied):
+        if proxied: resp = httptools.downloadpage_proxy(self.cid, url, post=post, headers=headers)
+        else: resp = httptools.downloadpage(url, post=post, headers=headers, use_proxy={}, raise_weberror=False)  # use_proxy={} = directo (sin proxies automáticos)
 
-        self.last = {'url': url, 'proxy': bool(hay_proxies and interno), 'code': None, 'error': ''}
+        data = resp.data
+        if not isinstance(data, str):
+            try: data = data.decode('utf-8', 'ignore')
+            except Exception: data = str(data)
+
+        code = getattr(resp, 'code', None)
+        ok = bool(data) and getattr(resp, 'sucess', True) and not (isinstance(code, int) and code >= 400)
+        if '<title>Just a moment...</title>' in data or '<title>Attention Required! | Cloudflare</title>' in data: ok = False
+        return data, code, str(getattr(resp, 'error', '') or ''), ok
+
+    def get(self, url, post=None, headers=None):
+        """Primero directo (así las URLs de vídeo quedan ligadas a TU IP). Si falla y hay proxies guardados, se usan."""
+        tiene_proxies = bool(config.get_setting('proxies', self.cid, default='')) and url.startswith(self.host)
+        self.last = {'url': url, 'proxy': False, 'proxy_ip': '', 'code': None, 'error': ''}
+        data = ''
 
         try:
-            if hay_proxies and interno: resp = httptools.downloadpage_proxy(self.cid, url, post=post, headers=headers)
-            else: resp = httptools.downloadpage(url, post=post, headers=headers)
-            data = resp.data
-            self.last['code'] = getattr(resp, 'code', None)
-            self.last['error'] = str(getattr(resp, 'error', '') or '')
+            data, code, err, ok = self._fetch(url, post, headers, False)
+            self.last.update(code=code, error=err)
+
+            if not ok and tiene_proxies:
+                data, code, err, ok = self._fetch(url, post, headers, True)
+                self.last.update(code=code, error=err, proxy=True, proxy_ip=getattr(httptools, 'LAST_PROXY', '') or '')
         except Exception as e:
             logger.error('%s: %s' % (self.cid, e))
             self.last['error'] = str(e)
             return ''
-
-        if not isinstance(data, str):
-            try: data = data.decode('utf-8', 'ignore')
-            except Exception: data = str(data)
 
         if '<title>Just a moment...</title>' in data or '<title>Attention Required! | Cloudflare</title>' in data:
             platformtools.dialog_notification(ADDON, '[COLOR red][B]CloudFlare[COLOR orangered] Protection[/B][/COLOR] - prueba con proxies')
             return ''
 
         return data
+
+    def media_url(self, u, referer, proxy=''):
+        """URL reproducible. Si la página se obtuvo por proxy, el vídeo se sirve por el relé local con ese mismo proxy."""
+        ua = httptools.get_user_agent()
+
+        if proxy and not re.search(r'\.(?:m3u8|mpd)(?:\?|$)', u, re.I):
+            try:
+                import xbmcgui
+                port = xbmcgui.Window(10000).getProperty('multimedia.relay_proxy_port')
+            except Exception: port = ''
+
+            if port:
+                from core import sitehtml as _h
+                return 'http://127.0.0.1:%s/relay?u=%s&p=%s&r=%s&ua=%s' % (port, _h.quote_plus(u), _h.quote_plus(proxy), _h.quote_plus(referer), _h.quote_plus(ua))
+
+            logger.info('Relé de proxy no disponible (reinicia Kodi una vez tras actualizar): se reproduce directo')
+
+        return u + '|' + 'Referer=' + sitehtml.quote_plus(referer) + '&User-Agent=' + sitehtml.quote_plus(ua)
 
     # ------------------------------------------------------------------ menús
     def mainlist(self, item):
@@ -146,7 +175,7 @@ class Site(object):
             return itemlist
 
         # sin listado: ¿es una página con vídeo?
-        enlaces = self._links(data, url, deep=True)
+        enlaces = self._links(data, url, deep=True, px=self.last.get('proxy_ip', ''))
         if enlaces: return enlaces
 
         platformtools.dialog_notification(ADDON, '[COLOR orange]No se encontró contenido en esta página[/COLOR]')
@@ -188,7 +217,7 @@ class Site(object):
         return 'findvideos'
 
     # ------------------------------------------------------------------ vídeos
-    def _links(self, data, url, deep=False):
+    def _links(self, data, url, deep=False, px=''):
         """Items 'play' encontrados en una página (None-safe)."""
         itemlist, vistos = [], set()
 
@@ -212,11 +241,10 @@ class Site(object):
         except Exception as e: logger.error(e)
 
         src = sitehtml.find_sources(data, url)
-        ua = httptools.get_user_agent()
 
         # 2) vídeo directo de la propia página
         for u in src['media']:
-            nuevo(u + '|' + 'Referer=' + sitehtml.quote_plus(url) + '&User-Agent=' + sitehtml.quote_plus(ua), 'directo', other='directo')
+            nuevo(self.media_url(u, url, px), 'directo', other='directo')
 
         # 3) torrents
         for u in src['torrents']:
@@ -233,13 +261,14 @@ class Site(object):
 
             sub = self.get(u, headers={'Referer': url})
             if not sub: continue
+            px2 = self.last.get('proxy_ip', '')
 
             try:
                 for label, uu, ss in servertools.findvideos(sub): nuevo(uu, ss)
             except Exception: pass
 
             for uu in sitehtml.find_sources(sub, u)['media']:
-                nuevo(uu + '|' + 'Referer=' + sitehtml.quote_plus(u) + '&User-Agent=' + sitehtml.quote_plus(ua), 'directo', other='directo')
+                nuevo(self.media_url(uu, u, px2), 'directo', other='directo')
 
         return itemlist
 
@@ -247,7 +276,8 @@ class Site(object):
         logger.info()
 
         data = self.get(item.url, headers={'Referer': self.host})
-        itemlist = self._links(data, item.url, deep=True) if data else []
+        px = self.last.get('proxy_ip', '')
+        itemlist = self._links(data, item.url, deep=True, px=px) if data else []
 
         if not itemlist and data:
             # no hay vídeo: puede ser una serie / lista de episodios → se abre como listado
