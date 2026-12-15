@@ -1,33 +1,25 @@
-MIS FAVORITOS 0.1.0 - Kodi 19+
-================================
+MIS FAVORITOS 0.1.1
 
-Instalación:
-1. En Kodi: Ajustes > Add-ons > Instalar desde archivo ZIP.
-2. Selecciona plugin.program.misfavoritos-0.1.0.zip.
-3. Abre Add-ons > Add-on de programas > Mis Favoritos.
+Compatibilidad objetivo: Kodi 19 Matrix o posterior, en Windows, Android/Android TV y Linux/Raspberry Pi (incluido Batocera cuando su versión de Kodi sea compatible).
 
-Funciones iniciales:
-- Crear carpetas personales.
-- Guardar enlaces y datos de título, thumbnail y fanart.
-- Editar título, descripción, thumbnail y fanart.
-- Eliminar favoritos.
-- Acción contextual "Agregar a Mis Favoritos" y descarga directa autorizada
-  (la integración contextual depende de que la versión de Kodi y el addon
-  origen expongan los datos ListItem esperados).
-- Ruta de descarga predeterminada configurable.
+INSTALACIÓN
+1. Copia el ZIP a un lugar accesible desde Kodi.
+2. En Kodi: Ajustes > Add-ons > Instalar desde un archivo ZIP.
+3. Abre el addon desde Programas.
+4. Crea una carpeta y añade favoritos desde el menú contextual de un elemento cuando el addon de origen exponga una ruta.
 
-Limitaciones de esta versión:
-- Es una primera versión base, no una versión final probada en un dispositivo Kodi.
-- Los addons de origen no siempre exponen la URL reproducible en ListItem.FileNameAndPath.
-  En esos casos el menú contextual puede no poder capturar el enlace real.
-- Solo descarga enlaces HTTP/HTTPS directos accesibles y autorizados. No resuelve
-  enlaces plugin://, no extrae URLs de reproductores web y no elude DRM ni controles
-  de acceso.
-- La reanudación, cola de descargas, mover favoritos entre carpetas y extracción
-  automática de metadatos quedan para una siguiente versión.
-- El contenido de la biblioteca se guarda en addon_data/plugin.program.misfavoritos.
+CAMBIOS 0.1.1
+- Corrige la definición del menú contextual mediante scripts Python de Kodi.
+- Corrige la definición del ajuste de carpeta de descargas para el formato moderno de Kodi.
+- Finaliza los listados del plugin también en acciones de diálogo/ajustes para evitar directorios incompletos.
+- La descarga se ejecuta en el hilo de interfaz de Kodi y escribe primero un archivo temporal.
+- Conserva la biblioteca existente en addon_data; actualizar el ZIP no borra los favoritos.
 
-Prueba recomendada:
-Primero instala en una copia de Kodi y crea una carpeta. Comprueba que se conserva
-tras reiniciar. Después prueba el menú contextual en un elemento cuyo enlace sea
-un archivo directo accesible.
+LIMITACIONES
+- La integración contextual depende de que Kodi y el addon de origen proporcionen información del elemento. No todos los addons exponen una URL reproducible.
+- Reproducción de enlaces plugin:// depende del addon original y de que siga instalado y disponible.
+- Descarga únicamente archivos HTTP/HTTPS directos autorizados. No extrae páginas web, no resuelve enlaces internos de otros addons, no descarga torrents y no evita DRM, autenticación, restricciones de acceso ni protecciones del servidor.
+- La ruta de descarga debe ser una carpeta escribible por Kodi en el dispositivo.
+
+ESTADO DE PRUEBA
+Se han validado estructura XML, compilación sintáctica Python y contenido del ZIP. No se ha ejecutado dentro de Kodi real en Windows, Android o Raspberry Pi; esa prueba queda pendiente en el dispositivo del usuario.
