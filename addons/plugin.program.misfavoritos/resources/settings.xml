@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<settings version="1">
+  <section id="plugin.program.misfavoritos">
+    <category id="general" label="General">
+      <group id="1">
+        <setting id="download_path" type="path" label="Carpeta predeterminada de descargas" default="" source="files" />
+      </group>
+    </category>
+  </section>
+</settings>

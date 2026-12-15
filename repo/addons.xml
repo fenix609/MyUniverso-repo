@@ -1,5 +1,36 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <addons>
+<addon id="plugin.program.misfavoritos"
+       name="Mis Favoritos"
+       version="0.1.0"
+       provider-name="OpenAI">
+  <requires>
+    <import addon="xbmc.python" version="3.0.0"/>
+    <import addon="script.module.requests" version="2.22.0" optional="true"/>
+  </requires>
+  <extension point="xbmc.python.pluginsource" library="default.py">
+    <provides>executable</provides>
+  </extension>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="es_ES">Gestor personal de favoritos y descargas autorizadas</summary>
+    <description lang="es_ES">Organiza enlaces en carpetas, guarda imágenes e información y descarga archivos directos permitidos.</description>
+    <platform>all</platform>
+    <license>MIT</license>
+    <language>es</language>
+  </extension>
+  <extension point="kodi.context.item">
+    <menu id="kodi.core.main">
+      <item>
+        <label>Agregar a Mis Favoritos</label>
+        <onclick>RunPlugin(plugin://plugin.program.misfavoritos/?action=context_add&amp;url=$INFO[ListItem.FileNameAndPath]&amp;title=$INFO[ListItem.Title]&amp;thumb=$INFO[ListItem.Thumb]&amp;fanart=$INFO[ListItem.Art(fanart)])</onclick>
+      </item>
+      <item>
+        <label>Descargar vídeo (enlace directo autorizado)</label>
+        <onclick>RunPlugin(plugin://plugin.program.misfavoritos/?action=context_download&amp;url=$INFO[ListItem.FileNameAndPath]&amp;title=$INFO[ListItem.Title])</onclick>
+      </item>
+    </menu>
+  </extension>
+</addon>
 <addon id="plugin.video.multimedia" name="multimedia" version="1.11.3" provider-name="fenix609">
     <requires>
         <import addon="xbmc.python" version="3.0.0"/>
